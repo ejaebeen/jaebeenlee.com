@@ -1,9 +1,9 @@
 export const siteConfig = {
   url: "https://jaebeenlee.com",
   name: "Jaebeen Lee",
-  title: "Jaebeen Lee — AI Systems Engineer",
+  title: "Jaebeen Lee — Vice President, AI Engineer at Sona Asset Management",
   description:
-    "Personal portfolio and writing on AI systems engineering, agentic infrastructure, and reliable software.",
+    "Vice President, AI Engineer at Sona Asset Management. Personal portfolio and writing on AI engineering and software systems.",
   email: "hello@jaebeenlee.com",
   links: {
     github: "https://github.com/ejaebeen",

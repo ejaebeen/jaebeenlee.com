@@ -25,36 +25,40 @@ export default function ProjectsPage() {
         </p>
       </header>
 
-      <ul className="divide-y divide-border">
-        {projects.map((project) => (
-          <li key={project.slug} className="py-5 first:pt-0">
-            <Link
-              href={`/projects/${project.slug}`}
-              className="group block space-y-2"
-            >
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-base font-medium text-fg underline-offset-4 group-hover:underline">
-                  {project.title}
-                </h2>
-                <div className="flex items-center gap-3 font-mono text-xs text-muted">
-                  <span>{project.status}</span>
-                  <time dateTime={project.publishedAt}>
-                    {formatDate(project.publishedAt)}
-                  </time>
+      {projects.length === 0 ? (
+        <p className="text-sm text-muted">Coming soon.</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {projects.map((project) => (
+            <li key={project.slug} className="py-5 first:pt-0">
+              <Link
+                href={`/projects/${project.slug}`}
+                className="group block space-y-2"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 className="text-base font-medium text-fg underline-offset-4 group-hover:underline">
+                    {project.title}
+                  </h2>
+                  <div className="flex items-center gap-3 font-mono text-xs text-muted">
+                    <span>{project.status}</span>
+                    <time dateTime={project.publishedAt}>
+                      {formatDate(project.publishedAt)}
+                    </time>
+                  </div>
                 </div>
-              </div>
-              <p className="text-sm leading-relaxed text-muted">
-                {project.summary}
-              </p>
-              {project.stack.length > 0 ? (
-                <p className="font-mono text-xs text-muted">
-                  {project.stack.join(" · ")}
+                <p className="text-sm leading-relaxed text-muted">
+                  {project.summary}
                 </p>
-              ) : null}
-            </Link>
-          </li>
-        ))}
-      </ul>
+                {project.stack.length > 0 ? (
+                  <p className="font-mono text-xs text-muted">
+                    {project.stack.join(" · ")}
+                  </p>
+                ) : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

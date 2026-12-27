@@ -38,7 +38,7 @@ PLAYWRIGHT_PORT=3200 npm run test:e2e
 
 - Blog posts: `content/posts/<slug>.mdx`
   - Required frontmatter: `title`, `summary`, `publishedAt` (`YYYY-MM-DD`)
-  - Optional frontmatter: `updatedAt`, `tags` (string array), `featured` (boolean)
+  - Optional frontmatter: `category` (string, defaults to `"General"`; used to group posts into wiki-style sections and the top Contents index on `/blog`), `updatedAt`, `tags` (string array), `featured` (boolean)
 - Projects: `content/projects/<slug>.mdx`
   - Required frontmatter: `title`, `summary`, `publishedAt`, `role`, `status`
   - Optional frontmatter: `stack` (string array), `featured` (boolean), `repoUrl`, `liveUrl`

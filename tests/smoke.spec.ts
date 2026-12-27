@@ -16,7 +16,7 @@ function attachErrorListeners(page: Page) {
   return { consoleErrors, pageErrors };
 }
 
-test("home page renders editorial intro, sections, and bio links with zero errors", async ({
+test("home page renders role bio, coming-soon sections, and links with zero errors", async ({
   page,
 }) => {
   const { consoleErrors, pageErrors } = attachErrorListeners(page);
@@ -27,13 +27,24 @@ test("home page renders editorial intro, sections, and bio links with zero error
   await expect(
     page.getByRole("heading", { level: 1, name: "Jaebeen Lee" }),
   ).toBeVisible();
-  await expect(page.getByText(/AI systems engineering/i)).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Featured Projects" }),
+    page.getByText("Vice President, AI Engineer at Sona Asset Management", {
+      exact: true,
+    }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Latest Writing" }),
-  ).toBeVisible();
+    page.getByText("I build reliable AI systems and software infrastructure."),
+  ).toHaveCount(0);
+
+  const featuredSection = page
+    .locator("main section")
+    .filter({ has: page.getByRole("heading", { name: "Featured Projects" }) });
+  await expect(featuredSection.getByText("Coming soon.")).toBeVisible();
+
+  const writingSection = page
+    .locator("main section")
+    .filter({ has: page.getByRole("heading", { name: "Latest Writing" }) });
+  await expect(writingSection.getByText("Coming soon.")).toBeVisible();
 
   await expect(
     page.locator('main a[href="https://github.com/ejaebeen"]'),
@@ -50,7 +61,7 @@ test("home page renders editorial intro, sections, and bio links with zero error
   expect(pageErrors).toEqual([]);
 });
 
-test("navigates to /projects and renders seeded MDX case study", async ({
+test("navigates to /projects and renders empty coming-soon state", async ({
   page,
 }) => {
   const { consoleErrors, pageErrors } = attachErrorListeners(page);
@@ -61,26 +72,16 @@ test("navigates to /projects and renders seeded MDX case study", async ({
   await expect(
     page.getByRole("heading", { level: 1, name: "Projects" }),
   ).toBeVisible();
-
-  await page.locator('main a[href="/projects/eval-harness-v1"]').click();
-  await expect(page).toHaveURL(/\/projects\/eval-harness-v1$/);
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Eval Harness v1" }),
-  ).toBeVisible();
-
-  await expect(page.locator("article h2[id]").first()).toBeVisible();
-  await expect(page.locator("article table")).toBeVisible();
-  await expect(page.locator("article ul").first()).toBeVisible();
-  await expect(page.locator("article ol").first()).toBeVisible();
-  await expect(
-    page.locator("article pre code[data-theme]").first(),
-  ).toBeVisible();
+  await expect(page.getByText("Coming soon.")).toBeVisible();
+  await expect(page.locator('main a[href^="/projects/"]')).toHaveCount(0);
 
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);
 });
 
-test("navigates to /blog and renders seeded MDX post", async ({ page }) => {
+test("navigates to /blog and renders empty coming-soon state without empty index", async ({
+  page,
+}) => {
   const { consoleErrors, pageErrors } = attachErrorListeners(page);
 
   await page.goto("/");
@@ -89,25 +90,9 @@ test("navigates to /blog and renders seeded MDX post", async ({ page }) => {
   await expect(
     page.getByRole("heading", { level: 1, name: "Blog" }),
   ).toBeVisible();
-
-  await page
-    .locator('main a[href="/blog/deterministic-agent-workflows"]')
-    .click();
-  await expect(page).toHaveURL(/\/blog\/deterministic-agent-workflows$/);
-  await expect(
-    page.getByRole("heading", {
-      level: 1,
-      name: "Designing Deterministic Agent Workflows",
-    }),
-  ).toBeVisible();
-
-  await expect(page.locator("article h2[id]").first()).toBeVisible();
-  await expect(page.locator("article table")).toBeVisible();
-  await expect(page.locator("article ul").first()).toBeVisible();
-  await expect(page.locator("article ol").first()).toBeVisible();
-  await expect(
-    page.locator("article pre code[data-theme]").first(),
-  ).toBeVisible();
+  await expect(page.getByText("Coming soon.")).toBeVisible();
+  await expect(page.locator('nav[aria-label="Category index"]')).toHaveCount(0);
+  await expect(page.locator('main a[href^="/blog/"]')).toHaveCount(0);
 
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);
@@ -120,8 +105,10 @@ test("metadata endpoints return 200 with expected content", async ({
   expect(sitemapRes.status()).toBe(200);
   const sitemapXml = await sitemapRes.text();
   expect(sitemapXml).toContain("https://jaebeenlee.com");
-  expect(sitemapXml).toContain("/projects/eval-harness-v1");
-  expect(sitemapXml).toContain("/blog/deterministic-agent-workflows");
+  expect(sitemapXml).toContain("https://jaebeenlee.com/projects");
+  expect(sitemapXml).toContain("https://jaebeenlee.com/blog");
+  expect(sitemapXml).not.toContain("/projects/eval-harness-v1");
+  expect(sitemapXml).not.toContain("/blog/deterministic-agent-workflows");
 
   const robotsRes = await request.get("/robots.txt");
   expect(robotsRes.status()).toBe(200);
@@ -132,13 +119,25 @@ test("metadata endpoints return 200 with expected content", async ({
   expect(rssRes.status()).toBe(200);
   const rssXml = await rssRes.text();
   expect(rssXml).toContain('<rss version="2.0"');
-  expect(rssXml).toContain("https://jaebeenlee.com/blog/deterministic-agent-workflows");
+  expect(rssXml).toContain(
+    "Vice President, AI Engineer at Sona Asset Management",
+  );
+  expect(rssXml).not.toContain("<item>");
 });
 
-test("unknown blog slug returns 404", async ({ page }) => {
-  const response = await page.goto("/blog/nonexistent-post");
-  expect(response?.status()).toBe(404);
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Page not found" }),
-  ).toBeVisible();
-});
+for (const missingPath of [
+  "/blog/nonexistent-post",
+  "/projects/nonexistent-project",
+  "/blog/deterministic-agent-workflows",
+  "/projects/eval-harness-v1",
+]) {
+  test(`unknown or removed route ${missingPath} returns 404`, async ({
+    page,
+  }) => {
+    const response = await page.goto(missingPath);
+    expect(response?.status()).toBe(404);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Page not found" }),
+    ).toBeVisible();
+  });
+}
