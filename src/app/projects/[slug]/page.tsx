@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { formatDate, getProjectBySlug, getProjectSlugs } from "@/lib/content";
+import {
+  formatDate,
+  getProjectBySlug,
+  getProjectMetaBySlug,
+  getProjectSlugs,
+} from "@/lib/content";
 
 export const dynamicParams = false;
 
@@ -17,7 +22,7 @@ export async function generateMetadata({
   params,
 }: ProjectDetailPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const project = await getProjectBySlug(slug);
+  const project = getProjectMetaBySlug(slug);
   if (!project) {
     return { title: "Project not found" };
   }

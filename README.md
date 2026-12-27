@@ -28,10 +28,10 @@ npm run build
 npm run test:e2e
 ```
 
-If port `3000` is already in use locally, override the Playwright port:
+Playwright starts an isolated Next.js dev server on port `3100` by default (`reuseExistingServer: false`) so `npm run test:e2e` does not collide with local services on port `3000`. Override the port if needed:
 
 ```bash
-PLAYWRIGHT_PORT=3100 npm run test:e2e
+PLAYWRIGHT_PORT=3200 npm run test:e2e
 ```
 
 ## Authoring Content

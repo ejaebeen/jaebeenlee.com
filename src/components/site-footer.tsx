@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { siteConfig } from "@/lib/site";
 
 export function SiteFooter() {
@@ -28,12 +27,12 @@ export function SiteFooter() {
           >
             {siteConfig.email}
           </a>
-          <Link
+          <a
             href={siteConfig.links.rss}
             className="transition-colors hover:text-fg"
           >
             RSS
-          </Link>
+          </a>
         </div>
         <p>&copy; {new Date().getUTCFullYear()} {siteConfig.name}</p>
       </div>

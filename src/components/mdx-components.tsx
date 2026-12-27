@@ -77,18 +77,14 @@ export const mdxComponents: MDXComponents = {
     </div>
   ),
   thead: (props) => <thead className="bg-surface" {...props} />,
+  tbody: (props) => <tbody className="divide-y divide-border" {...props} />,
   th: (props) => (
     <th
       className="border-b border-border px-3 py-2 text-xs font-medium tracking-wide text-muted uppercase"
       {...props}
     />
   ),
-  td: (props) => (
-    <td
-      className="border-b border-border px-3 py-2 align-top text-fg last:border-b-0"
-      {...props}
-    />
-  ),
+  td: (props) => <td className="px-3 py-2 align-top text-fg" {...props} />,
   blockquote: (props) => (
     <blockquote
       className="my-6 border-l-2 border-border pl-4 text-muted"

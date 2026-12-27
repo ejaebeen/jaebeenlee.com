@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { formatDate, getPostBySlug, getPostSlugs } from "@/lib/content";
+import {
+  formatDate,
+  getPostBySlug,
+  getPostMetaBySlug,
+  getPostSlugs,
+} from "@/lib/content";
 
 export const dynamicParams = false;
 
@@ -17,7 +22,7 @@ export async function generateMetadata({
   params,
 }: BlogPostPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const post = await getPostBySlug(slug);
+  const post = getPostMetaBySlug(slug);
   if (!post) {
     return { title: "Post not found" };
   }

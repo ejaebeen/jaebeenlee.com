@@ -1,14 +1,14 @@
 import Link from "next/link";
 import {
   formatDate,
-  getFeaturedPosts,
+  getAllPosts,
   getFeaturedProjects,
 } from "@/lib/content";
 import { siteConfig } from "@/lib/site";
 
 export default function HomePage() {
   const featuredProjects = getFeaturedProjects(3);
-  const latestPosts = getFeaturedPosts(3);
+  const latestPosts = getAllPosts().slice(0, 3);
 
   return (
     <div className="space-y-14">
@@ -44,12 +44,12 @@ export default function HomePage() {
           >
             Email
           </a>
-          <Link
+          <a
             href={siteConfig.links.rss}
             className="underline decoration-border underline-offset-4 transition-colors hover:text-fg hover:decoration-fg"
           >
             RSS
-          </Link>
+          </a>
         </div>
       </section>
 

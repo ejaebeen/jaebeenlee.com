@@ -208,6 +208,17 @@ export function getFeaturedPosts(limit = 3): PostMeta[] {
   return (featured.length > 0 ? featured : posts).slice(0, limit);
 }
 
+export function getPostMetaBySlug(slug: string): PostMeta | null {
+  if (!SLUG_PATTERN.test(slug)) {
+    return null;
+  }
+  const slugs = getPostSlugs();
+  if (!slugs.includes(slug)) {
+    return null;
+  }
+  return readPostSource(slug).meta;
+}
+
 export async function getPostBySlug(slug: string): Promise<PostEntry | null> {
   if (!SLUG_PATTERN.test(slug)) {
     return null;
@@ -235,6 +246,17 @@ export function getFeaturedProjects(limit = 3): ProjectMeta[] {
   const projects = getAllProjects();
   const featured = projects.filter((project) => project.featured);
   return (featured.length > 0 ? featured : projects).slice(0, limit);
+}
+
+export function getProjectMetaBySlug(slug: string): ProjectMeta | null {
+  if (!SLUG_PATTERN.test(slug)) {
+    return null;
+  }
+  const slugs = getProjectSlugs();
+  if (!slugs.includes(slug)) {
+    return null;
+  }
+  return readProjectSource(slug).meta;
 }
 
 export async function getProjectBySlug(
