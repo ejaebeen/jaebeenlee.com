@@ -6,10 +6,12 @@ Built with Next.js 16 (App Router, Turbopack), React 19, TypeScript (strict), Ta
 
 ## Local Development
 
+Node.js is pinned to `26.x` via [`.nvmrc`](.nvmrc) and `package.json` (`engines.node`) to align local development, GitHub Actions CI, and Vercel's runtime.
+
 Install dependencies and the Playwright Chromium binary:
 
 ```bash
-npm install
+npm ci
 npx playwright install chromium
 ```
 
@@ -25,14 +27,31 @@ npm run dev
 npm run lint
 npm run typecheck
 npm run build
+npm run test:smoke
 npm run test:e2e
 ```
 
-Playwright starts an isolated Next.js dev server on port `3100` by default (`reuseExistingServer: false`) so `npm run test:e2e` does not collide with local services on port `3000`. Override the port if needed:
+- `npm run test:smoke` runs the zero-dependency Node 26 production HTTP smoke test (`scripts/smoke.ts`) against an existing `.next` build on `127.0.0.1:3101` (`reuseExistingServer: false`-style isolated server that fails fast if `.next/BUILD_ID` is missing). Override the port with `SMOKE_PORT`:
 
-```bash
-PLAYWRIGHT_PORT=3200 npm run test:e2e
-```
+  ```bash
+  SMOKE_PORT=3201 npm run test:smoke
+  ```
+
+- `npm run test:e2e` runs local Playwright Chromium E2E tests against an isolated Next.js dev server on port `3100` (`reuseExistingServer: false`) so it does not collide with local services on port `3000`. Override the port if needed:
+
+  ```bash
+  PLAYWRIGHT_PORT=3200 npm run test:e2e
+  ```
+
+## Continuous Integration (GitHub Actions)
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs a single `CI` job on `pull_request` (`main`), `push` (`main`), and `workflow_dispatch`:
+
+- Uses `ubuntu-latest`, read-only `contents: read` permissions, and concurrency cancellation for stale pull request runs (never cancelling `main`).
+- Sets up Node.js 26 from `.nvmrc` with npm caching.
+- Runs `npm ci`, `npm run lint`, `npm run typecheck`, `npm run build`, and `npm run test:smoke`.
+
+Playwright browser E2E tests (`npm run test:e2e`) intentionally stay local-only and are not installed or run in GitHub Actions to keep CI fast and lightweight.
 
 ## Authoring Content
 
@@ -69,6 +88,10 @@ If you want an agent to interactively inspect the local site with `@playwright/m
 ```
 
 ## Deployment (Vercel + Cloudflare DNS-only)
+
+Deployments are managed via Vercel's native Git integration — every pull request receives a preview deployment, and merges to `main` deploy to production automatically. The runtime uses Node.js `26.x` via `package.json` (`engines.node`) and `.nvmrc`, with no Vercel CLI deploy step or Vercel tokens stored in GitHub Actions.
+
+`main` is protected by a GitHub branch protection ruleset requiring pull requests (0 required approving reviews for solo-repo / `pr-gate` compatibility), passing `CI` status checks, and blocking force pushes and branch deletion.
 
 1. Import `ejaebeen/jaebeenlee.com` in Vercel (framework preset: **Next.js**, default `npm run build` command, no environment variables required for v1).
 2. Verify the preview deployment URL before pointing the apex domain.
