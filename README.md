@@ -89,7 +89,7 @@ If you want an agent to interactively inspect the local site with `@playwright/m
 
 ## Deployment (Vercel + Cloudflare DNS-only)
 
-Deployments are managed via Vercel's native Git integration — every pull request receives a preview deployment, and merges to `main` deploy to production automatically. The runtime uses Node.js `26.x` via `package.json` (`engines.node`) and `.nvmrc`, with no Vercel CLI deploy step or Vercel tokens stored in GitHub Actions.
+Deployments are managed via Vercel's native Git integration — every pull request receives a preview deployment, and merges to `main` deploy to production automatically. Vercel selects Node.js `26.x` from `package.json` (`engines.node`), while local `nvm` and GitHub Actions read `.nvmrc`, with no Vercel CLI deploy step or Vercel tokens stored in GitHub Actions.
 
 `main` is protected by a GitHub branch protection ruleset requiring pull requests (0 required approving reviews for solo-repo / `pr-gate` compatibility), passing `CI` status checks, and blocking force pushes and branch deletion.
 
