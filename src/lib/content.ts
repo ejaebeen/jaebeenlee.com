@@ -14,17 +14,42 @@ import {
   slugifyCategory,
   type CategoryGroup,
 } from "@/lib/categories";
+import {
+  SLOPPIE_STATUSES,
+  filterSloppieEntries,
+  getDistinctSloppieModels,
+  parseSloppieFrontmatter,
+  parseSloppieSections,
+  sortSloppieEntries,
+  type SloppieFilter,
+  type SloppieMeta,
+  type SloppieSections,
+  type SloppieStatus,
+  type SloppieStatusFilter,
+} from "@/lib/sloppie";
 
 export {
   DEFAULT_POST_CATEGORY,
+  SLOPPIE_STATUSES,
+  filterSloppieEntries,
+  getDistinctSloppieModels,
   groupPostsByCategory,
+  parseSloppieFrontmatter,
+  parseSloppieSections,
   slugifyCategory,
+  sortSloppieEntries,
   type CategoryGroup,
+  type SloppieFilter,
+  type SloppieMeta,
+  type SloppieSections,
+  type SloppieStatus,
+  type SloppieStatusFilter,
 };
 
 const CONTENT_ROOT = path.join(process.cwd(), "content");
 const POSTS_DIR = path.join(CONTENT_ROOT, "posts");
 const PROJECTS_DIR = path.join(CONTENT_ROOT, "projects");
+const SLOPPIE_DIR = path.join(CONTENT_ROOT, "sloppie");
 const SLUG_PATTERN = /^[a-z0-9-]+$/;
 
 export interface PostMeta {
@@ -58,6 +83,12 @@ export interface ProjectMeta {
 
 export interface ProjectEntry extends ProjectMeta {
   content: ReactElement;
+}
+
+export interface SloppieEntry extends SloppieMeta {
+  prompt: string;
+  output: ReactElement;
+  note?: ReactElement;
 }
 
 function assertValidSlug(slug: string, label: string): void {
@@ -123,24 +154,36 @@ function estimateReadingTimeMinutes(source: string): number {
   return Math.max(1, Math.ceil(words / 220));
 }
 
-function listMdxSlugs(dir: string, label: string): string[] {
+function listSlugsByExtension(
+  dir: string,
+  extension: string,
+  label: string,
+): string[] {
   if (!fs.existsSync(dir)) {
     return [];
   }
   return fs
     .readdirSync(dir)
-    .filter((entry) => entry.endsWith(".mdx"))
+    .filter((entry) => entry.endsWith(extension))
     .map((entry) => {
-      const slug = entry.slice(0, -4);
+      const slug = entry.slice(0, -extension.length);
       assertValidSlug(slug, label);
       return slug;
     })
     .sort();
 }
 
-async function compileMdx(source: string): Promise<ReactElement> {
+function listMdxSlugs(dir: string, label: string): string[] {
+  return listSlugsByExtension(dir, ".mdx", label);
+}
+
+async function compileContent(
+  source: string,
+  format: "md" | "mdx",
+): Promise<ReactElement> {
   const evaluated = await evaluate(source, {
     ...jsxRuntime,
+    format,
     development: false,
     remarkPlugins: [remarkGfm],
     rehypePlugins: [
@@ -160,6 +203,14 @@ async function compileMdx(source: string): Promise<ReactElement> {
 
   const MDXContent = evaluated.default;
   return createElement(MDXContent, { components: mdxComponents });
+}
+
+async function compileMdx(source: string): Promise<ReactElement> {
+  return compileContent(source, "mdx");
+}
+
+async function compileMarkdown(source: string): Promise<ReactElement> {
+  return compileContent(source, "md");
 }
 
 function readPostSource(slug: string): { meta: PostMeta; body: string } {
@@ -290,6 +341,69 @@ export async function getProjectBySlug(
   const { meta, body } = readProjectSource(slug);
   const content = await compileMdx(body);
   return { ...meta, content };
+}
+
+function readSloppieSource(slug: string): {
+  meta: SloppieMeta;
+  sections: SloppieSections;
+} {
+  assertValidSlug(slug, "sloppie");
+  const filePath = path.join(SLOPPIE_DIR, `${slug}.md`);
+  const raw = fs.readFileSync(filePath, "utf8");
+  const { data, content } = matter(raw);
+
+  const meta = parseSloppieFrontmatter(
+    data as Record<string, unknown>,
+    slug,
+    filePath,
+  );
+  const sections = parseSloppieSections(content, filePath);
+
+  return { meta, sections };
+}
+
+export function getSloppieSlugs(): string[] {
+  return listSlugsByExtension(SLOPPIE_DIR, ".md", "sloppie");
+}
+
+export function getAllSloppieEntries(): SloppieMeta[] {
+  return sortSloppieEntries(
+    getSloppieSlugs().map((slug) => readSloppieSource(slug).meta),
+  );
+}
+
+export function getSloppieMetaBySlug(slug: string): SloppieMeta | null {
+  if (!SLUG_PATTERN.test(slug)) {
+    return null;
+  }
+  const slugs = getSloppieSlugs();
+  if (!slugs.includes(slug)) {
+    return null;
+  }
+  return readSloppieSource(slug).meta;
+}
+
+export async function getSloppieBySlug(
+  slug: string,
+): Promise<SloppieEntry | null> {
+  if (!SLUG_PATTERN.test(slug)) {
+    return null;
+  }
+  const slugs = getSloppieSlugs();
+  if (!slugs.includes(slug)) {
+    return null;
+  }
+  const { meta, sections } = readSloppieSource(slug);
+  const output = await compileMarkdown(sections.output);
+  const note = sections.note
+    ? await compileMarkdown(sections.note)
+    : undefined;
+  return {
+    ...meta,
+    prompt: sections.prompt,
+    output,
+    ...(note ? { note } : {}),
+  };
 }
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {

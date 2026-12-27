@@ -11,6 +11,7 @@ interface SmokeCheck {
   contentTypeIncludes: string;
   bodyIncludes?: readonly string[];
   bodyLowerIncludes?: readonly string[];
+  bodyExcludes?: readonly string[];
 }
 
 const MAX_LOG_LINES = 200;
@@ -30,6 +31,7 @@ const CHECKS: readonly SmokeCheck[] = [
       "Latest Writing",
       'href="/projects"',
       'href="/blog"',
+      'href="/sloppie"',
       'href="/rss.xml"',
     ],
   },
@@ -43,7 +45,28 @@ const CHECKS: readonly SmokeCheck[] = [
     path: "/blog",
     expectedStatus: 200,
     contentTypeIncludes: "text/html",
-    bodyIncludes: ["Blog"],
+    bodyIncludes: ["Blog", 'href="/sloppie"'],
+  },
+  {
+    path: "/sloppie",
+    expectedStatus: 200,
+    contentTypeIncludes: "text/html",
+    bodyIncludes: [
+      "Sloppie",
+      "noindex, follow",
+      "Graphiti vs flat pgvector for research notes",
+    ],
+  },
+  {
+    path: "/sloppie/graphiti-vs-flat-pgvector",
+    expectedStatus: 200,
+    contentTypeIncludes: "text/html",
+    bodyIncludes: [
+      "Graphiti vs flat pgvector for research notes",
+      "noindex, follow",
+      "Raw AI Output",
+      "Margin Note",
+    ],
   },
   {
     path: "/sitemap.xml",
@@ -55,6 +78,7 @@ const CHECKS: readonly SmokeCheck[] = [
       "<loc>https://jaebeenlee.com/projects</loc>",
       "<loc>https://jaebeenlee.com/blog</loc>",
     ],
+    bodyExcludes: ["/sloppie"],
   },
   {
     path: "/robots.txt",
@@ -73,6 +97,7 @@ const CHECKS: readonly SmokeCheck[] = [
       "<channel>",
       "<title>Jaebeen Lee</title>",
     ],
+    bodyExcludes: ["/sloppie", "Graphiti vs flat pgvector"],
   },
   {
     path: "/blog/nonexistent-post",
@@ -82,6 +107,12 @@ const CHECKS: readonly SmokeCheck[] = [
   },
   {
     path: "/projects/nonexistent-project",
+    expectedStatus: 404,
+    contentTypeIncludes: "text/html",
+    bodyIncludes: ["Page not found"],
+  },
+  {
+    path: "/sloppie/nonexistent-entry",
     expectedStatus: 404,
     contentTypeIncludes: "text/html",
     bodyIncludes: ["Page not found"],
@@ -306,6 +337,13 @@ async function runChecks(
       assert.ok(
         bodyLower.includes(needle.toLowerCase()),
         `${check.path}: expected response body (case-insensitive) to include "${needle}"`,
+      );
+    }
+
+    for (const forbidden of check.bodyExcludes ?? []) {
+      assert.ok(
+        !body.includes(forbidden),
+        `${check.path}: expected response body NOT to include "${forbidden}"`,
       );
     }
 

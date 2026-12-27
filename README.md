@@ -61,8 +61,13 @@ Playwright browser E2E tests (`npm run test:e2e`) intentionally stay local-only 
 - Projects: `content/projects/<slug>.mdx`
   - Required frontmatter: `title`, `summary`, `publishedAt`, `role`, `status`
   - Optional frontmatter: `stack` (string array), `featured` (boolean), `repoUrl`, `liveUrl`
+- Sloppie (raw AI prompt-and-output provenance logs): `content/sloppie/<slug>.md`
+  - Required frontmatter: `title`, `date` (ISO `YYYY-MM-DD`), `model`, `status` (`kept` | `salvaged` | `discarded` | `refuted`), `verdict`
+  - Optional frontmatter: `tags` (string array), `setup` (key-value map of run/model settings)
+  - Required body sections: `## Prompt` and `## Output`; optional `## Note` (human margin note)
+  - Intentionally marked `noindex, follow` and excluded from `/sitemap.xml` and `/rss.xml`
 
-Slugs must match `/^[a-z0-9-]+$/`. Routes are statically generated via `generateStaticParams` with `dynamicParams = false`, and `/sitemap.xml`, `/robots.txt`, and `/rss.xml` update automatically on build.
+Slugs must match `/^[a-z0-9-]+$/`. Routes are statically generated via `generateStaticParams` with `dynamicParams = false`, and `/sitemap.xml`, `/robots.txt`, and `/rss.xml` update automatically on build (excluding `/sloppie`).
 
 ## Playwright MCP Configuration (Optional)
 
