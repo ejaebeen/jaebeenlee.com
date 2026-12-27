@@ -6,6 +6,7 @@ import {
   getPostBySlug,
   getPostMetaBySlug,
   getPostSlugs,
+  slugifyCategory,
 } from "@/lib/content";
 
 export const dynamicParams = false;
@@ -55,12 +56,21 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   return (
     <article className="space-y-8">
       <div className="space-y-4 border-b border-border pb-6">
-        <Link
-          href="/blog"
-          className="inline-block text-xs text-muted transition-colors hover:text-fg"
+        <nav
+          aria-label="Breadcrumb"
+          className="flex items-center gap-1.5 font-mono text-xs text-muted"
         >
-          &larr; All writing
-        </Link>
+          <Link href="/blog" className="transition-colors hover:text-fg">
+            Blog
+          </Link>
+          <span aria-hidden="true">/</span>
+          <Link
+            href={`/blog#${slugifyCategory(post.category)}`}
+            className="transition-colors hover:text-fg"
+          >
+            {post.category}
+          </Link>
+        </nav>
         <div className="space-y-2">
           <h1 className="text-2xl font-semibold tracking-tight text-fg">
             {post.title}

@@ -17,9 +17,7 @@ export default function HomePage() {
           {siteConfig.name}
         </h1>
         <p className="text-[0.9375rem] leading-relaxed text-muted">
-          I build reliable AI systems and software infrastructure. Currently
-          focused on AI systems engineering — deterministic agent workflows,
-          typed tool boundaries, and repeatable evaluation harnesses.
+          Vice President, AI Engineer at Sona Asset Management
         </p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-sm text-muted">
           <a
@@ -65,28 +63,32 @@ export default function HomePage() {
             View all &rarr;
           </Link>
         </div>
-        <ul className="divide-y divide-border">
-          {featuredProjects.map((project) => (
-            <li key={project.slug} className="py-4 first:pt-2 last:pb-0">
-              <Link
-                href={`/projects/${project.slug}`}
-                className="group block space-y-1.5"
-              >
-                <div className="flex items-baseline justify-between gap-4">
-                  <span className="text-sm font-medium text-fg underline-offset-4 group-hover:underline">
-                    {project.title}
-                  </span>
-                  <span className="shrink-0 font-mono text-xs text-muted">
-                    {project.status}
-                  </span>
-                </div>
-                <p className="text-sm leading-relaxed text-muted">
-                  {project.summary}
-                </p>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {featuredProjects.length === 0 ? (
+          <p className="pt-2 text-sm text-muted">Coming soon.</p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {featuredProjects.map((project) => (
+              <li key={project.slug} className="py-4 first:pt-2 last:pb-0">
+                <Link
+                  href={`/projects/${project.slug}`}
+                  className="group block space-y-1.5"
+                >
+                  <div className="flex items-baseline justify-between gap-4">
+                    <span className="text-sm font-medium text-fg underline-offset-4 group-hover:underline">
+                      {project.title}
+                    </span>
+                    <span className="shrink-0 font-mono text-xs text-muted">
+                      {project.status}
+                    </span>
+                  </div>
+                  <p className="text-sm leading-relaxed text-muted">
+                    {project.summary}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="space-y-4">
@@ -101,31 +103,35 @@ export default function HomePage() {
             View all &rarr;
           </Link>
         </div>
-        <ul className="divide-y divide-border">
-          {latestPosts.map((post) => (
-            <li key={post.slug} className="py-4 first:pt-2 last:pb-0">
-              <Link
-                href={`/blog/${post.slug}`}
-                className="group block space-y-1.5"
-              >
-                <div className="flex items-baseline justify-between gap-4">
-                  <span className="text-sm font-medium text-fg underline-offset-4 group-hover:underline">
-                    {post.title}
-                  </span>
-                  <time
-                    dateTime={post.publishedAt}
-                    className="shrink-0 font-mono text-xs text-muted"
-                  >
-                    {formatDate(post.publishedAt)}
-                  </time>
-                </div>
-                <p className="text-sm leading-relaxed text-muted">
-                  {post.summary}
-                </p>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {latestPosts.length === 0 ? (
+          <p className="pt-2 text-sm text-muted">Coming soon.</p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {latestPosts.map((post) => (
+              <li key={post.slug} className="py-4 first:pt-2 last:pb-0">
+                <Link
+                  href={`/blog/${post.slug}`}
+                  className="group block space-y-1.5"
+                >
+                  <div className="flex items-baseline justify-between gap-4">
+                    <span className="text-sm font-medium text-fg underline-offset-4 group-hover:underline">
+                      {post.title}
+                    </span>
+                    <time
+                      dateTime={post.publishedAt}
+                      className="shrink-0 font-mono text-xs text-muted"
+                    >
+                      {formatDate(post.publishedAt)}
+                    </time>
+                  </div>
+                  <p className="text-sm leading-relaxed text-muted">
+                    {post.summary}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );

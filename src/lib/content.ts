@@ -8,6 +8,19 @@ import rehypePrettyCode from "rehype-pretty-code";
 import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 import { mdxComponents } from "@/components/mdx-components";
+import {
+  DEFAULT_POST_CATEGORY,
+  groupPostsByCategory,
+  slugifyCategory,
+  type CategoryGroup,
+} from "@/lib/categories";
+
+export {
+  DEFAULT_POST_CATEGORY,
+  groupPostsByCategory,
+  slugifyCategory,
+  type CategoryGroup,
+};
 
 const CONTENT_ROOT = path.join(process.cwd(), "content");
 const POSTS_DIR = path.join(CONTENT_ROOT, "posts");
@@ -18,6 +31,7 @@ export interface PostMeta {
   slug: string;
   title: string;
   summary: string;
+  category: string;
   publishedAt: string;
   updatedAt?: string;
   tags: string[];
@@ -86,7 +100,8 @@ function optionalString(value: unknown, field: string, filePath: string): string
   if (typeof value !== "string") {
     throw new Error(`Expected "${field}" to be a string in ${filePath}`);
   }
-  return value.trim();
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
 }
 
 function parseStringArray(value: unknown, field: string, filePath: string): string[] {
@@ -157,6 +172,9 @@ function readPostSource(slug: string): { meta: PostMeta; body: string } {
     slug,
     title: requireString(data.title, "title", filePath),
     summary: requireString(data.summary, "summary", filePath),
+    category:
+      optionalString(data.category, "category", filePath) ??
+      DEFAULT_POST_CATEGORY,
     publishedAt: normalizeDate(data.publishedAt, "publishedAt", filePath),
     updatedAt:
       data.updatedAt !== undefined
