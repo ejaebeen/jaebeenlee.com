@@ -1,0 +1,76 @@
+---
+title: "Eval Harness v1"
+summary: "A lightweight, reproducible evaluation runner for benchmarking tool-using AI workflows against golden task suites."
+publishedAt: "2026-12-27"
+role: "Author & Systems Engineer"
+status: "Active"
+stack:
+  - TypeScript
+  - Node.js
+  - SQLite
+  - Playwright
+featured: true
+repoUrl: "https://github.com/ejaebeen"
+---
+
+Eval Harness v1 is a minimal test runner built to measure regression rates across prompt revisions, tool schema changes, and model upgrades without introducing heavy platform dependencies.
+
+## Problem & Constraints
+
+Prompt and tool-definition changes often look harmless in isolated spot checks while quietly degrading multi-step reliability. The harness was scoped around four requirements:
+
+- Execute identical fixture suites locally and in CI with zero external queue.
+- Store structured trace artifacts (inputs, tool calls, latency, pass/fail rationale).
+- Compare two runs side by side with clear diff summaries.
+- Stay small enough to read end-to-end in under ten minutes.
+
+## Architecture Overview
+
+| Component | Purpose | Key Tradeoff |
+| --- | --- | --- |
+| Task loader | Reads declarative JSON fixtures | Simple static cases over dynamic generators |
+| Runner | Executes bounded tool loop per case | Sequential default for deterministic replay |
+| Grader | Applies deterministic checks before LLM-as-judge | Faster CI feedback and lower variance |
+| Reporter | Emits JSONL traces + Markdown summary | Easy to diff in pull requests |
+
+## Execution Pipeline
+
+1. Load suite manifest and pin model/temperature metadata.
+2. Provision an isolated scratch directory for each task case.
+3. Capture every tool invocation and wall-clock duration.
+4. Compute deterministic assertions, then write the final summary report.
+
+### Sample Fixture Definition
+
+```json
+{
+  "id": "schema-rejection-01",
+  "input": { "query": "missing required slug field" },
+  "expect": {
+    "toolCalls": ["validate_frontmatter"],
+    "exitStatus": "rejected",
+    "errorContains": "slug"
+  }
+}
+```
+
+### Minimal Runner Contract
+
+```ts
+export interface EvalCase {
+  id: string;
+  input: Record<string, unknown>;
+  timeoutMs: number;
+}
+
+export interface EvalSummary {
+  caseId: string;
+  passed: boolean;
+  latencyMs: number;
+  notes?: string;
+}
+```
+
+## Outcomes & Next Steps
+
+Separating deterministic contract checks from subjective grading reduced noisy failures and made pull-request reviews concrete. Planned work focuses on parallel fixture execution with strict rate-limit budgets and baseline drift alerts.
