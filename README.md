@@ -78,6 +78,5 @@ If you want an agent to interactively inspect the local site with `@playwright/m
 
 ### Pre-Launch Checklist
 
-- Replace the LinkedIn placeholder URL marked with `TODO(WEBSITE-1)` in `src/lib/site.ts`.
 - Configure email forwarding for `hello@jaebeenlee.com` (e.g., Cloudflare Email Routing).
 - Replace or expand the starter MDX entries under `content/posts/` and `content/projects/`.

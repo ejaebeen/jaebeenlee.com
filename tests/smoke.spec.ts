@@ -39,7 +39,7 @@ test("home page renders editorial intro, sections, and bio links with zero error
     page.locator('main a[href="https://github.com/ejaebeen"]'),
   ).toBeVisible();
   await expect(
-    page.locator('main a[href*="linkedin.com/in/jaebeenlee-placeholder"]'),
+    page.locator('main a[href="https://www.linkedin.com/in/jaebeen-lee-35017bb0/"]'),
   ).toBeVisible();
   await expect(
     page.locator('main a[href="mailto:hello@jaebeenlee.com"]'),

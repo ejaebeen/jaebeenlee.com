@@ -7,8 +7,7 @@ export const siteConfig = {
   email: "hello@jaebeenlee.com",
   links: {
     github: "https://github.com/ejaebeen",
-    // TODO(WEBSITE-1): Replace LinkedIn placeholder URL before public launch
-    linkedin: "https://www.linkedin.com/in/jaebeenlee-placeholder",
+    linkedin: "https://www.linkedin.com/in/jaebeen-lee-35017bb0/",
     email: "mailto:hello@jaebeenlee.com",
     rss: "/rss.xml",
   },
