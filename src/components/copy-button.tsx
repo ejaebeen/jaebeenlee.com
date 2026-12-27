@@ -31,8 +31,11 @@ export function CopyButton({ text, label = "Copy prompt" }: CopyButtonProps) {
         textarea.style.opacity = "0";
         document.body.appendChild(textarea);
         textarea.select();
-        document.execCommand("copy");
+        const succeeded = document.execCommand("copy");
         document.body.removeChild(textarea);
+        if (!succeeded) {
+          throw new Error("Fallback copy command failed");
+        }
       }
 
       setCopied(true);

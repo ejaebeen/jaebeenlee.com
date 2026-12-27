@@ -38,6 +38,9 @@ export async function generateMetadata({
   return {
     title: `${entry.title} — Sloppie`,
     description: entry.verdict,
+    alternates: {
+      canonical: `/sloppie/${entry.slug}`,
+    },
     robots: {
       index: false,
       follow: true,
@@ -68,7 +71,7 @@ export default async function SloppieDetailPage({
 
         <div className="space-y-2">
           <p className="font-mono text-[11px] tracking-wider text-muted uppercase">
-            Provenance log · Raw AI output
+            AI-driven article · Generated output
           </p>
           <h1 className="text-2xl font-semibold tracking-tight text-fg">
             {entry.title}

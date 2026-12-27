@@ -127,7 +127,11 @@ function parseSetup(
   if (value === undefined || value === null) {
     return undefined;
   }
-  if (typeof value !== "object" || Array.isArray(value)) {
+  if (
+    typeof value !== "object" ||
+    Array.isArray(value) ||
+    Object.getPrototypeOf(value) !== Object.prototype
+  ) {
     throw new Error(
       `Expected "setup" to be a key-value map in sloppie frontmatter of ${filePath}`,
     );
@@ -221,10 +225,15 @@ export function parseSloppieSections(
     }
 
     const fenceOpen = FENCE_OPEN_PATTERN.exec(line);
-    if (fenceOpen) {
-      const marker = fenceOpen[1]!;
-      fenceChar = marker[0] as "`" | "~";
-      fenceLength = marker.length;
+    const fenceMarker = fenceOpen?.[1];
+    const isBacktickInlineSpan =
+      fenceOpen !== null &&
+      fenceMarker !== undefined &&
+      fenceMarker[0] === "`" &&
+      line.slice(fenceOpen[0].length).includes("`");
+    if (fenceOpen && fenceMarker && !isBacktickInlineSpan) {
+      fenceChar = fenceMarker[0] as "`" | "~";
+      fenceLength = fenceMarker.length;
       if (activeSection !== null) {
         buckets[activeSection]!.push(line);
       } else if (line.trim().length > 0) {

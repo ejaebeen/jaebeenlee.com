@@ -165,6 +165,14 @@ test("parseSloppieFrontmatter rejects invalid status, non-calendar date, and bad
   expect(() =>
     parseSloppieFrontmatter({ ...base, setup: ["not-a-map"] }, "s", "f.md"),
   ).toThrow(/Expected "setup"/);
+
+  expect(() =>
+    parseSloppieFrontmatter(
+      { ...base, setup: new Date("2026-12-27T00:00:00.000Z") },
+      "s",
+      "f.md",
+    ),
+  ).toThrow(/Expected "setup"/);
 });
 
 test("parseSloppieSections splits Prompt, Output, and optional Note while ignoring fenced headings and nested H2s", () => {
@@ -174,6 +182,7 @@ test("parseSloppieSections splits Prompt, Output, and optional Note while ignori
     "",
     "## Output",
     "## Tradeoffs",
+    "```inline code span``` should not open a fence.",
     "Here is a markdown snippet:",
     "```md",
     "## Note",
