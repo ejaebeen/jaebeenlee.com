@@ -1,0 +1,72 @@
+---
+title: "Designing Deterministic Agent Workflows"
+summary: "Notes on constraining probabilistic models with typed tool boundaries, explicit state transitions, and repeatable evaluation gates."
+publishedAt: "2026-12-27"
+tags:
+  - ai-systems
+  - agents
+  - reliability
+featured: true
+---
+
+Large language models are strongest when treated as bounded reasoning components inside a deterministic runtime, rather than as unconstrained control loops.
+
+> Put the model inside the system's invariants — never rely on a prompt alone to enforce a contract.
+
+## Core Design Principles
+
+Reliable agentic systems borrow heavily from distributed systems engineering:
+
+- **Typed tool contracts** with strict input and output validation before side effects run.
+- **Explicit state machines** so retries and resumption happen from durable checkpoints.
+- **Observable boundaries** where every prompt, tool call, and verdict is logged as structured data.
+- **Fail-fast verification** that separates model errors from infrastructure faults.
+
+## Workflow Execution Order
+
+A production task loop stays predictable when each step has a clear entry condition and exit gate:
+
+1. Validate the incoming payload against a schema and load only scoped context.
+2. Execute read-only retrieval before authorizing any mutating tool call.
+3. Run deterministic post-checks (tests, type checks, or schema assertions).
+4. Emit a structured result or halt with an actionable error message.
+
+## Boundary Comparison
+
+| Layer | Responsibility | Failure Mode | Mitigation |
+| --- | --- | --- | --- |
+| Tool schema | Validate inputs & outputs | Malformed arguments | Reject and return exact path error |
+| Runtime graph | Enforce transition order | Skipped verification step | Gate state edges in code |
+| Eval harness | Detect quality regressions | Silent drift after prompt edits | Run golden suite in CI |
+| Telemetry | Trace latency & token cost | Opaque retry loops | Record span per tool invocation |
+
+## Typed Gate Example
+
+Inline utilities like `runGate` keep the orchestration loop readable and straightforward to test:
+
+```ts
+export interface GateResult {
+  passed: boolean;
+  reason?: string;
+}
+
+export async function runGate(
+  name: string,
+  check: () => Promise<GateResult>,
+): Promise<void> {
+  const result = await check();
+  if (!result.passed) {
+    throw new Error(`Gate "${name}" failed: ${result.reason ?? "unknown"}`);
+  }
+}
+```
+
+### Local Verification
+
+Run the same checks locally that execute in continuous integration:
+
+```bash
+npm run lint && npm run typecheck && npm run build
+```
+
+When every boundary is typed, verifiable, and repeatable, iterating on prompts or swapping models stops feeling like guesswork.
