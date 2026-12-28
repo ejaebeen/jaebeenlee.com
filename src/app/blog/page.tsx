@@ -25,7 +25,15 @@ export default function BlogPage() {
         <h1 className="text-2xl font-semibold tracking-tight text-fg">Blog</h1>
         <p className="text-sm leading-relaxed text-muted">
           Notes on AI systems engineering, evaluation, and building dependable
-          software.
+          software. Looking for AI-driven articles that may later graduate here?
+          See{" "}
+          <Link
+            href="/sloppie"
+            className="font-mono text-xs text-fg underline decoration-border underline-offset-4 transition-colors hover:decoration-fg"
+          >
+            /sloppie
+          </Link>
+          .
         </p>
       </header>
 

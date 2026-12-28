@@ -27,6 +27,13 @@ export function SiteHeader() {
           >
             Blog
           </Link>
+          <span aria-hidden="true" className="h-3.5 w-px bg-border" />
+          <Link
+            href="/sloppie"
+            className="font-mono text-xs text-muted/80 transition-colors hover:text-fg"
+          >
+            /sloppie
+          </Link>
         </div>
       </nav>
     </header>
