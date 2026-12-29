@@ -16,7 +16,7 @@ function attachErrorListeners(page: Page) {
   return { consoleErrors, pageErrors };
 }
 
-test("home page renders role bio, coming-soon sections, and links with zero errors", async ({
+test("home page renders role bio, featured projects placeholder, latest writing, and links with zero errors", async ({
   page,
 }) => {
   const { consoleErrors, pageErrors } = attachErrorListeners(page);
@@ -44,7 +44,14 @@ test("home page renders role bio, coming-soon sections, and links with zero erro
   const writingSection = page
     .locator("main section")
     .filter({ has: page.getByRole("heading", { name: "Latest Writing" }) });
-  await expect(writingSection.getByText("Coming soon.")).toBeVisible();
+  await expect(writingSection.getByText("Coming soon.")).toHaveCount(0);
+  const latestPostLink = writingSection.locator(
+    'a[href="/blog/cheap-dual-agent-dev-setup"]',
+  );
+  await expect(latestPostLink).toBeVisible();
+  await expect(latestPostLink).toContainText(
+    "My Cheap, Dual-Agent Development Setup",
+  );
 
   await expect(
     page.locator('main a[href="https://github.com/ejaebeen"]'),
@@ -79,7 +86,7 @@ test("navigates to /projects and renders empty coming-soon state", async ({
   expect(pageErrors).toEqual([]);
 });
 
-test("navigates to /blog and renders empty coming-soon state without empty index", async ({
+test("navigates to /blog, lists Agentic Workflows category, and renders post cleanly", async ({
   page,
 }) => {
   const { consoleErrors, pageErrors } = attachErrorListeners(page);
@@ -90,10 +97,48 @@ test("navigates to /blog and renders empty coming-soon state without empty index
   await expect(
     page.getByRole("heading", { level: 1, name: "Blog" }),
   ).toBeVisible();
-  await expect(page.getByText("Coming soon.")).toBeVisible();
+  await expect(page.getByText("Coming soon.")).toHaveCount(0);
   await expect(page.locator('main a[href="/sloppie"]')).toBeVisible();
-  await expect(page.locator('nav[aria-label="Category index"]')).toHaveCount(0);
-  await expect(page.locator('main a[href^="/blog/"]')).toHaveCount(0);
+
+  const categoryIndex = page.locator('nav[aria-label="Category index"]');
+  await expect(categoryIndex).toBeVisible();
+  await expect(categoryIndex.locator('a[href="#agentic-workflows"]')).toContainText(
+    "Agentic Workflows",
+  );
+
+  const postLink = page.locator(
+    '#agentic-workflows a[href="/blog/cheap-dual-agent-dev-setup"]',
+  );
+  await expect(postLink).toBeVisible();
+  await expect(postLink).toContainText("My Cheap, Dual-Agent Development Setup");
+
+  await postLink.click();
+  await expect(page).toHaveURL(/\/blog\/cheap-dual-agent-dev-setup$/);
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "My Cheap, Dual-Agent Development Setup",
+    }),
+  ).toBeVisible();
+  await expect(
+    page
+      .locator('nav[aria-label="Breadcrumb"] a[href="/blog#agentic-workflows"]'),
+  ).toContainText("Agentic Workflows");
+  await expect(
+    page
+      .locator('article a[href="https://github.com/ejaebeen/jl-agent-kit"]')
+      .first(),
+  ).toBeVisible();
+  await expect(
+    page
+      .locator('article a[href="https://github.com/croffasia/itsaplan"]')
+      .first(),
+  ).toBeVisible();
+  await expect(
+    page
+      .locator('article a[href="https://github.com/herdrdev/herdr-app"]')
+      .first(),
+  ).toBeVisible();
 
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);
@@ -180,6 +225,9 @@ test("metadata endpoints return 200 with expected content", async ({
   expect(sitemapXml).toContain("https://jaebeenlee.com");
   expect(sitemapXml).toContain("https://jaebeenlee.com/projects");
   expect(sitemapXml).toContain("https://jaebeenlee.com/blog");
+  expect(sitemapXml).toContain(
+    "https://jaebeenlee.com/blog/cheap-dual-agent-dev-setup",
+  );
   expect(sitemapXml).not.toContain("/sloppie");
   expect(sitemapXml).not.toContain("/projects/eval-harness-v1");
   expect(sitemapXml).not.toContain("/blog/deterministic-agent-workflows");
@@ -196,8 +244,12 @@ test("metadata endpoints return 200 with expected content", async ({
   expect(rssXml).toContain(
     "Vice President, AI Engineer at Sona Asset Management",
   );
+  expect(rssXml).toContain("<item>");
+  expect(rssXml).toContain("My Cheap, Dual-Agent Development Setup");
+  expect(rssXml).toContain(
+    "https://jaebeenlee.com/blog/cheap-dual-agent-dev-setup",
+  );
   expect(rssXml).not.toContain("/sloppie");
-  expect(rssXml).not.toContain("<item>");
 });
 
 for (const missingPath of [

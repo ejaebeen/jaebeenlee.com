@@ -1,0 +1,142 @@
+---
+title: "My Cheap, Dual-Agent Development Setup"
+summary: "How I run a two-agent coding workflow—Antigravity on Google AI Pro plus OpenCode on local Ollama models—glued together with jl-agent-kit, Herdr, and self-hosted It’s a Plan."
+category: "Agentic Workflows"
+publishedAt: "2026-12-29"
+tags:
+  - agents
+  - opencode
+  - ollama
+  - itsaplan
+  - herdr
+  - workflow
+featured: true
+---
+
+Most "agentic engineering" write-ups quietly assume a corporate credit card. Step one is a frontier API key with an auto-reload threshold. Step two is Jira, Confluence, a Linear seat for the bots, a cloud sandbox per branch, and a second frontier subscription to review the first one’s pull requests.
+
+I am too cheap for that. For personal and side projects, I refuse to pay five overlapping SaaS seat taxes just to get basic engineering discipline.
+
+So I built a dual-agent development setup around one hard constraint: **my recurring bill is Google AI Pro (for Antigravity, `agy`) plus the electricity to keep a 64GB Mac Studio humming under my desk.** No Jira. No Confluence. No stacked pay-as-you-go API bills. No surprise invoices because a review loop got chatty at 2 a.m.
+
+## The Stack at a Glance
+
+Every piece earns its spot by doing one job well and staying out of the way of the others.
+
+| Layer | Tool | Cost | Role |
+| :--- | :--- | :--- | :--- |
+| Cloud coding agent | Antigravity (`agy`) | Google AI Pro | Interactive planning, UI/multimodal work, primary builds |
+| Local coding agent | OpenCode + Ollama | Electricity | Unlimited local runs on `qwen 3.8:latest`, `qwen 4:latest`, and occasionally `gemma 4` |
+| Shared config & PR gate | [jl-agent-kit](https://github.com/ejaebeen/jl-agent-kit) | Open source / local | Canonical `AGENTS.md`, flat skills, dual plugins, `sync.py`, `audit.py`, `pr-gate` |
+| Issue tracker & specs | [It’s a Plan](https://github.com/croffasia/itsaplan) | Self-hosted | MCP-wired tickets, state columns, and threaded session logs instead of Jira/Confluence |
+| Workspace orchestrator | [Herdr](https://github.com/herdrdev/herdr-app) | Local desktop app | Unfocused per-worktree agent spaces (`herdr-app` + `hc`) with a clean coordinator screen |
+
+Nothing here is exotic. The trick is making the cheap parts behave like a coherent system instead of a pile of dotfiles and half-remembered shell aliases.
+
+## Why Two Runtimes Beat One
+
+Running one coding agent is convenient until you ask it to grade its own homework. The model that just wrote a subtle assumption is remarkably polite about overlooking it ten seconds later.
+
+Pairing `agy` with OpenCode solves two problems at once:
+
+1. **Independent review.** Whichever runtime builds a PR, the opposite runtime reviews it in read-only mode (`agy <-> opencode`).
+2. **Cost asymmetry.** Interactive architecture work and fast iteration go through `agy` under my flat Google AI Pro subscription. Repetitive local passes and read-only PR reviews can run through OpenCode against local Ollama models on a **64GB Mac Studio** at zero marginal token cost.
+
+On the Mac Studio, my daily Ollama workhorses are **`qwen 3.8:latest`** and **`qwen 4:latest`**. I still have **`gemma 4`** sitting around, though I reach for it very rarely nowadays. Neither local model needs to match a frontier reasoning model at everything—it only needs to be sharp, consistent, and willing to run a thorough diff review without asking me to top up an API balance.
+
+## One Config Repo for Two CLIs: `jl-agent-kit`
+
+The fastest way to hate a dual-agent setup is maintaining two diverging copies of your instructions, skills, and rules. Fix a workflow convention on Tuesday, forget to mirror it on Wednesday, and spend Thursday wondering why one CLI ignores half your standards.
+
+[jl-agent-kit](https://github.com/ejaebeen/jl-agent-kit) is the single source of truth that prevents drift. It keeps one canonical `AGENTS.md`, flat cross-agent skills, dual-compatible plugins, and the `pr_gate/` orchestrator in one version-controlled repo.
+
+A few constraints keep both hosts happy:
+
+- **Canonical global rules.** One `AGENTS.md` is symlinked into `~/.agents`, OpenCode, and `agy`.
+- **Flat 1-level skills.** Every standalone skill lives at `skills/<name>/SKILL.md`, where `name` in YAML frontmatter matches the folder name (`^[a-z0-9]+(-[a-z0-9]+)*$`, `<= 64` characters), `description` stays `<= 1024` characters, and the body stays at or below `24,000` bytes. That `24,000`-byte ceiling is `agy`’s truncation cap, and bulky reference docs get pushed to `references/`.
+- **Dual-compatible plugins with zero npm dependencies.** Each bundle under `plugins/<name>/` ships a single shared `skills/` and `rules/` payload alongside two thin entrypoints: `plugin.json` as the native `agy` manifest, and a zero-dep `index.js` for OpenCode v2 that registers `./skills/*` via `ctx.skill.transform` and injects `rules/AGENTS.md`.
+- **Idempotent wiring.** Running `uv run scripts/sync.py` links custom skills into `~/.agents/skills`, points `~/.gemini/config/skills.json` and `~/.gemini/config/plugins.json` at the right hubs, registers each plugin in `~/.config/opencode/opencode.json` (preserving third-party entries like `superpowers`), and symlinks `~/.local/bin/pr-gate` to `scripts/pr_gate.py`.
+
+New skills and plugins are bootstrapped with `uv run scripts/scaffold.py`. Before anything lands on `main`, GitHub Actions runs `uv sync --locked`, `uv run ruff check .`, `uv run python -m unittest discover -s tests -v`, and `uv run scripts/audit.py --strict`. When I add or change skills or plugins, `uv run scripts/audit.py --write-catalog --strict` refreshes `CATALOG.md` and catches portability regressions before either host trips over them.
+
+## Self-Hosted `itsaplan` Instead of Jira and Confluence
+
+I do not want to pay per-seat SaaS rent to track my own tasks, and I definitely do not want an agent guessing scope from half a chat transcript. Self-hosted [It’s a Plan](https://github.com/croffasia/itsaplan) replaces both Jira and Confluence and plugs directly into `agy` and OpenCode over MCP.
+
+The `itsaplan-spec` skill enforces a small, strict ticket template because `pr-gate` reads a ticket cold with zero chat history:
+
+- `## Context`: one to three sentences on why the change matters.
+- `## Scope` and `### Out of scope`: exact files or surfaces affected, plus explicit non-goals.
+- `## Acceptance Criteria`: three to five testable `- [ ]` checkboxes with observable outcomes or exit codes—never "works properly."
+- `## Verification`: the exact lint, test, and build commands to run.
+- `## References`: related tickets, docs, or prior decisions.
+
+Two hygiene rules save a lot of subtle bugs later. First, columns are always selected by `stateType` (`backlog`, `unstarted`, `started`, `completed`, `canceled`), never by hardcoded column names. Second, `Host` labels (`agy` or `opencode`) are never set at ticket creation; the executing agent attaches its `Host` label only when moving an issue into `stateType="started"` via `update_issue`, preserving any existing non-`Host` labels. When an agent starts, resumes, or hands off work, it also threads a concise `<!-- agent-session ... -->` comment (checked via `list_issue_activity` and replied to with `replyToId`) linking the ticket, coding session ID, and local `.status/<track>.md` file.
+
+## The Delivery Harness: Worktrees, Herdr Spaces, and `pr-gate`
+
+Good conventions matter, but the real payoff comes from automating the boring handoffs between ticket, workspace, PR, and review.
+
+```text
+itsaplan ticket (itsaplan-spec: Context, Scope, 3-5 ACs, Verification)
+  │
+  ▼
+isolated git worktree (.worktrees/<TICKET-ID>-<slug> on matching branch)
+  │
+  ▼
+unfocused Herdr space (herdr-app do space.new --focus false)
+  ├── worker runs scoped build + verification, never nests worktrees
+  └── parent session stays coordinator (hc get / hc wait / hc read / hc send)
+  │
+  ▼
+gh pr create with <!-- pr-gate:meta ... --> + Closes <TICKET-ID>
+  │
+  ▼
+pr-gate ship / pr-gate review (stdlib-only CLI)
+  ├── routes read-only review to opposite agent (agy <-> opencode)
+  ├── guards Mac Studio via --on-opencode-busy ask|queue|agy
+  ├── loops bounded autonomous fixes (--max-rounds, default 2)
+  └── opt-in --auto-merge (approved + green checks + --max-auto-lines 300)
+  │
+  ▼
+merge & automatic itsaplan transition (In Progress -> In Review -> Done)
+```
+
+For interactive work, every ticketed branch maps 1:1 to a flat folder under `.worktrees/` (verified gitignored first so sandboxed agents stay inside the repo root):
+
+```bash
+git worktree add .worktrees/WEBSITE-5-cheap-dual-agent-dev-setup -b WEBSITE-5-cheap-dual-agent-dev-setup main
+```
+
+From there, [Herdr](https://github.com/herdrdev/herdr-app) opens an unfocused workspace dedicated to that worktree and boots the worker agent with a scoped task—leaving my parent terminal as a calm coordinator and report screen:
+
+```bash
+herdr-app do space.new \
+  --name '<branch-folder>' \
+  --folder '<abs-worktree-path>' \
+  --argv '["agy", "--model", "gemini-pro-orchestrator-neon", "-i"]' \
+  --task '<scoped task>' \
+  --focus false
+```
+
+For OpenCode workers, `--argv` simply drops to `["opencode", "--prompt"]` and uses the local Ollama models with no override. Once launched, the coordinator confirms delivery with `hc get`, blocks without sleep loops via `hc wait`, inspects progress with `hc read`, and receives a completion summary over `hc send`.
+
+At the PR boundary, `pr-gate` (a stdlib-only package inside `jl-agent-kit`) takes over. Hands-off tickets can run end-to-end with `pr-gate ship KEY-42 --builder agy`. Interactive builds open the PR with a `<!-- pr-gate:meta ... -->` HTML tag and run:
+
+```bash
+pr-gate review <pr-number> --non-interactive
+```
+
+Because my local Mac Studio is one machine, not an elastic cloud cluster, `pr-gate` explicitly models contention with `--on-opencode-busy ask|queue|agy`. Under the default `ask` policy, if OpenCode already has active work in flight, `pr-gate` exits with code `3` instead of blindly piling a second heavy Ollama job onto the GPU or silently swapping reviewers. From there, I can wait in a FIFO queue (`queue`) or explicitly fall back to `agy`. Merging stays conservative too: interactive review is the default, and `--auto-merge` is strictly opt-in, gated on reviewer approval, green checks, and a deterministic low-risk diff ceiling (`--max-auto-lines`, default `300`).
+
+## Honest Tradeoffs and What Still Bites
+
+None of this is magic, and pretending otherwise would be dishonest.
+
+- **Single-box contention is real.** One 64GB Mac Studio is wonderfully cheap right up until two local reviews want tokens at the same time. Serializing through `--on-opencode-busy` beats watching throughput collapse, but it means local review queues occasionally wait their turn.
+- **Cross-CLI portability lint traps.** Copy a clever skill pattern written for Claude Code and you will quickly discover `CLAUDE_PLUGIN_ROOT` leaks, non-portable frontmatter keys like `compatibility` or `allowed-tools`, nested `SKILL.md` files more than one level deep, or a verbose guide that silently crosses `agy`’s `24,000`-byte cap. Running `audit.py --strict` in CI turned those surprises into quick fixes instead of mysterious runtime failures.
+- **Upfront spec discipline feels slower at first.** Writing three to five testable acceptance criteria and exact verification commands before touching code can feel bureaucratic on a tiny tweak. It pays for itself the moment a build finishes and both the builder and opposite-agent reviewer share a concrete rubric instead of arguing over vibes.
+
+Still, for the cost of one consumer subscription and a quiet aluminum box’s electric bill, this workflow gives me isolated worktrees, cross-model PR review, traceable specs, and zero SaaS sprawl.
+
+*Meta-note: this post (`WEBSITE-5`) was scoped in `itsaplan`, drafted in an isolated `.worktrees/` branch inside an unfocused Herdr space, checked with Playwright and production smoke tests, and handed to `pr-gate` through this exact pipeline.*
